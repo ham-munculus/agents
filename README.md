@@ -72,3 +72,8 @@ agent-neutral: plain Markdown, frontmatter with only `name` and
   `vendor/andrew-skills/UPSTREAM` pins the commit, `SKILLS` lists the
   folders the script owns. The updater needs Linux (bash
   4+, GNU sed) and `jq`.
+
+## License
+
+MIT (see `LICENSE`). The vendored Andrew skills keep their own MIT license
+in `vendor/andrew-skills/LICENSE`.
