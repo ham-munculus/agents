@@ -32,6 +32,10 @@ prints `skip ...` instead, so you can merge that file in by hand.
 | `~/.codex/AGENTS.md`, `~/.config/opencode/AGENTS.md` | Codex, OpenCode |
 | `~/.gemini/config/skills`, `~/.gemini/GEMINI.md` | Antigravity (and T3 Code's Antigravity providers) |
 
+If `~/.gemini/config/skills` is already a real folder (Omarchy creates one
+for its own skills), each skill is linked into it instead, keeping what's
+there.
+
 Agent folders other than `~/.agents` are only touched if they exist.
 `~/.codex/skills` isn't used: Codex reads `~/.agents/skills` too and would
 list every skill twice. Skills you install another way (other links or

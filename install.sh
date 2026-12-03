@@ -8,7 +8,8 @@
 #   ~/.claude/skills/<name>      -> ~/.agents/skills/<name>   (Claude Code)
 #   ~/.claude/CLAUDE.md          -> CLAUDE.md   (imports ~/.agents/AGENTS.md)
 #   ~/.codex/AGENTS.md, ~/.config/opencode/AGENTS.md -> ~/.agents/AGENTS.md
-#   ~/.gemini/config/skills      -> ~/.agents/skills          (Antigravity)
+#   ~/.gemini/config/skills      -> ~/.agents/skills          (Antigravity;
+#                                   per skill if it's a real folder)
 #   ~/.gemini/GEMINI.md          -> ~/.agents/AGENTS.md
 #
 # Each agent's folder is only touched if it already exists (except ~/.agents),
@@ -44,6 +45,18 @@ prune() {
   return 0
 }
 
+# link_skills <dir>: link each skill into <dir> as <dir>/<name>, skipping
+# names in the optional skip list, then drop links to removed skills.
+link_skills() {
+  local dir="$1" skip="${2:-}" skill name
+  for skill in "$repo"/skills/*/; do
+    name="$(basename "$skill")"
+    [[ " $skip " == *" $name "* ]] && continue
+    link "$agents/skills/$name" "$dir/$name"
+  done
+  prune "$dir"
+}
+
 mkdir -p "$agents/skills"
 link "$repo/AGENTS.md" "$agents/AGENTS.md"
 for skill in "$repo"/skills/*/; do
@@ -54,12 +67,7 @@ prune "$agents/skills"
 
 if [[ -d $HOME/.claude ]]; then
   mkdir -p "$HOME/.claude/skills"
-  for skill in "$repo"/skills/*/; do
-    name="$(basename "$skill")"
-    [[ " ${CLAUDE_SKIP[*]} " == *" $name "* ]] && continue
-    link "$agents/skills/$name" "$HOME/.claude/skills/$name"
-  done
-  prune "$HOME/.claude/skills"
+  link_skills "$HOME/.claude/skills" "${CLAUDE_SKIP[*]-}"
   link "$repo/CLAUDE.md" "$HOME/.claude/CLAUDE.md"
 fi
 
@@ -70,9 +78,16 @@ done
 # Antigravity doesn't read ~/.agents, and neither it nor T3 Code expands ~ in
 # skills.json, so link its folders directly. T3 Code gives each Antigravity
 # provider its own GEMINI_HOME; link those too so they apply without a restart.
+# Omarchy creates ~/.gemini/config/skills as a real folder of its own skill
+# links; then link each skill into it instead, like ~/.claude/skills.
 if [[ -d $HOME/.gemini ]]; then
   mkdir -p "$HOME/.gemini/config"
-  link "$agents/skills" "$HOME/.gemini/config/skills"
+  gemini_skills="$HOME/.gemini/config/skills"
+  if [[ -d $gemini_skills && ! -L $gemini_skills ]]; then
+    link_skills "$gemini_skills"
+  else
+    link "$agents/skills" "$gemini_skills"
+  fi
   link "$agents/AGENTS.md" "$HOME/.gemini/GEMINI.md"
   for provider in "$HOME"/.t3/userdata/providers/antigravity/*; do
     [[ -d $provider/config ]] || continue
