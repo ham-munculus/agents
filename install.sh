@@ -35,39 +35,41 @@ link() {
   fi
 }
 
-# prune <dir>: drop dangling links in <dir> to skills that no longer exist.
-# Only touches links into a skills folder, so other tools' links stay.
-prune() {
-  local l
-  for l in "$1"/*; do
-    [[ -L $l && ! -e $l && $(readlink "$l") == */skills/* ]] && rm "$l"
-  done
-  return 0
-}
+# realdir <dir>: <dir> with every symlink resolved (portable `realpath`).
+realdir() { (cd "$1" && pwd -P); }
 
-# link_skills <dir>: link each skill into <dir> as <dir>/<name>, skipping
-# names in the optional skip list, then drop links to removed skills.
+# link_skills <dir> <from> [skip]: link each skill as <dir>/<name> ->
+# <from>/<name>, except names in the space-separated skip list, then drop
+# dangling links into <from> (skills removed from this repo). Links of other
+# tools, broken or not, are left alone. Does nothing if <dir> is <from>
+# itself (e.g. ~/.claude/skills linked to ~/.agents/skills): each skill would
+# become a link to itself.
 link_skills() {
-  local dir="$1" skip="${2:-}" skill name
+  local dir="$1" from="$2" skip="${3:-}" skill name l
+  [[ $(realdir "$dir") == $(realdir "$from") ]] && return 0
   for skill in "$repo"/skills/*/; do
     name="$(basename "$skill")"
     [[ " $skip " == *" $name "* ]] && continue
-    link "$agents/skills/$name" "$dir/$name"
+    link "$from/$name" "$dir/$name"
   done
-  prune "$dir"
+  for l in "$dir"/*; do
+    if [[ -L $l && ! -e $l && $(readlink "$l") == "$from/"* ]]; then rm "$l"; fi
+  done
 }
 
+# A Stow-folded ~/.agents (a link into some other checkout) would make every
+# link below land inside that checkout; stop instead.
+if [[ -L $agents ]]; then
+  echo "error: ~/.agents is a symlink ($(readlink "$agents")); replace it with a real folder and re-run" >&2
+  exit 1
+fi
 mkdir -p "$agents/skills"
 link "$repo/AGENTS.md" "$agents/AGENTS.md"
-for skill in "$repo"/skills/*/; do
-  name="$(basename "$skill")"
-  link "$repo/skills/$name" "$agents/skills/$name"
-done
-prune "$agents/skills"
+link_skills "$agents/skills" "$repo/skills"
 
 if [[ -d $HOME/.claude ]]; then
   mkdir -p "$HOME/.claude/skills"
-  link_skills "$HOME/.claude/skills" "${CLAUDE_SKIP[*]-}"
+  link_skills "$HOME/.claude/skills" "$agents/skills" "${CLAUDE_SKIP[*]-}"
   link "$repo/CLAUDE.md" "$HOME/.claude/CLAUDE.md"
 fi
 
@@ -84,7 +86,7 @@ if [[ -d $HOME/.gemini ]]; then
   mkdir -p "$HOME/.gemini/config"
   gemini_skills="$HOME/.gemini/config/skills"
   if [[ -d $gemini_skills && ! -L $gemini_skills ]]; then
-    link_skills "$gemini_skills"
+    link_skills "$gemini_skills" "$agents/skills"
   else
     link "$agents/skills" "$gemini_skills"
   fi

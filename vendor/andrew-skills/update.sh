@@ -10,6 +10,8 @@
 # vendored by this script (e.g. `handoff`, and names in EXCLUDE) are never
 # touched.
 # Review with `git diff` before committing; run ./install.sh to link new skills.
+# Needs Linux (bash 4+, GNU sed) and jq; it's for maintaining the repo, not
+# for installing it.
 set -euo pipefail
 
 here="$(cd "$(dirname "$0")" && pwd)"
@@ -25,7 +27,7 @@ git clone --quiet --filter=blob:none "$upstream_url" "$tmp/src"
 git -C "$tmp/src" checkout --quiet "$ref"
 commit="$(git -C "$tmp/src" rev-parse HEAD)"
 
-# Upstream name -> our name. Order matters: longest match first.
+# Upstream name -> our name (directories).
 rename_dir() {
   case "$1" in
     ask-matt) echo ask-andrew ;;

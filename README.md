@@ -70,4 +70,5 @@ agent-neutral: plain Markdown, frontmatter with only `name` and
   git diff --stat && ./install.sh    # review, then link new skills
   ```
   `vendor/andrew-skills/UPSTREAM` pins the commit, `SKILLS` lists the
-  folders the script owns.
+  folders the script owns. The updater needs Linux (bash
+  4+, GNU sed) and `jq`.
