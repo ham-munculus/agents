@@ -1,0 +1,3 @@
+interface:
+  display_name: "Handoff"
+  short_description: "Hand off or resume project work via HANDOFF.md"
