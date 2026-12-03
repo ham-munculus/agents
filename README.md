@@ -47,7 +47,14 @@ On Windows, install inside WSL. Agents running natively on Windows read
 ## Update
 
 ```bash
-git -C ~/src/agents pull && ~/src/agents/install.sh
+git -C ~/src/agents pull --ff-only && ~/src/agents/install.sh
+```
+
+Or, as a `skillsync` command, in `~/.bashrc` / `~/.zshrc` (my dotfiles
+define the same one):
+
+```bash
+skillsync() { git -C ~/src/agents pull --ff-only && ~/src/agents/install.sh; }
 ```
 
 ## Skills
